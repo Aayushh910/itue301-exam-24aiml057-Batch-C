@@ -1,19 +1,46 @@
-const STATUS_CONFIG = {
-  booked: 'Booked',
-  in_transit: 'In Transit',
-  out_for_delivery: 'Out for Delivery',
-  delivered: 'Delivered',
-  cancelled: 'Cancelled',
+import {
+  CheckCircleIcon,
+  ClockIcon,
+  MapPinIcon,
+  TruckIcon,
+  XCircleIcon,
+} from './Icons.jsx';
+
+const STATUS_META = {
+  booked: {
+    label: 'Booked',
+    Icon: ClockIcon,
+  },
+  in_transit: {
+    label: 'In Transit',
+    Icon: TruckIcon,
+  },
+  out_for_delivery: {
+    label: 'Out for Delivery',
+    Icon: MapPinIcon,
+  },
+  delivered: {
+    label: 'Delivered',
+    Icon: CheckCircleIcon,
+  },
+  cancelled: {
+    label: 'Cancelled',
+    Icon: XCircleIcon,
+  },
 };
 
 const StatusBadge = ({ status }) => {
   const normalized = status || 'booked';
-  const label = STATUS_CONFIG[normalized] || normalized.replace(/_/g, ' ');
+  const meta = STATUS_META[normalized] || {
+    label: normalized.replace(/_/g, ' '),
+    Icon: ClockIcon,
+  };
+  const Icon = meta.Icon;
 
   return (
     <span className={`status-badge status-badge--${normalized}`}>
-      <span className="status-badge__dot" aria-hidden="true" />
-      <span>{label}</span>
+      <Icon size={13} />
+      <span>{meta.label}</span>
     </span>
   );
 };

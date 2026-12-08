@@ -6,6 +6,7 @@ import { extractApiError } from '../services/api.js';
 import { loginUser, registerCustomer } from '../services/authService.js';
 import FormInput from '../components/FormInput.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
+import { useToast } from '../components/Toast.jsx';
 import {
   EyeIcon,
   EyeOffIcon,
@@ -34,6 +35,7 @@ const INITIAL_REGISTER = {
 
 const AuthPage = () => {
   const { customer, token, role, isAuthReady, login } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState('login');
@@ -151,6 +153,7 @@ const AuthPage = () => {
       }
 
       login({ customer: authenticatedUser, token: data.token });
+      showToast(`Signed in as ${authenticatedUser.name}`);
       navigate(getDefaultRouteForRole(authenticatedUser.role), { replace: true });
     } catch (error) {
       setApiError(
@@ -180,10 +183,12 @@ const AuthPage = () => {
       const registeredUser = data?.user || data?.customer;
       if (data?.token && registeredUser) {
         login({ customer: registeredUser, token: data.token });
+        showToast('Account created. Welcome to SwiftParcel.');
         navigate(getDefaultRouteForRole(registeredUser.role), { replace: true });
         return;
       }
 
+      showToast('Account created. Please sign in.');
       switchMode('login');
     } catch (error) {
       setApiError(
@@ -202,10 +207,10 @@ const AuthPage = () => {
             <PackageIcon size={15} />
             SwiftParcel Logistics Network
           </span>
-          <h1 className="auth-brief__title">Precision parcel booking and hub-to-door tracking.</h1>
+          <h1 className="auth-brief__title">Reliable parcel dispatch from hub to doorstep.</h1>
           <p className="auth-brief__lead">
-            Schedule standard or express dispatches from verified operational hubs, calculate
-            transparent weight-based fares, and monitor every stage of transit.
+            Book standard or express shipments from active operational hubs, calculate transparent
+            weight-based tariffs, and track every transit milestone.
           </p>
         </div>
 
@@ -217,7 +222,7 @@ const AuthPage = () => {
             <div>
               <p className="auth-brief__spec-title">Verified Origin Hubs</p>
               <p className="auth-brief__spec-desc">
-                Dispatches originate exclusively from active, operational regional hubs.
+                Origin selection stays restricted to operational regional hubs.
               </p>
             </div>
           </div>
@@ -229,7 +234,7 @@ const AuthPage = () => {
             <div>
               <p className="auth-brief__spec-title">Standard &amp; Express Tiers</p>
               <p className="auth-brief__spec-desc">
-                Real-time fare calculation for parcels between 0.1 kg and 30 kg.
+                Clear weight-based pricing from 0.1 kg up to 30 kg per shipment.
               </p>
             </div>
           </div>
@@ -239,9 +244,9 @@ const AuthPage = () => {
               <ShieldIcon size={16} />
             </span>
             <div>
-              <p className="auth-brief__spec-title">Role-Based Dispatch Access</p>
+              <p className="auth-brief__spec-title">Role-Scoped Consoles</p>
               <p className="auth-brief__spec-desc">
-                Authenticated JWT sessions for customers, agents, and administrators.
+                Dedicated portals for customers, dispatch agents, and operations admins.
               </p>
             </div>
           </div>
@@ -282,7 +287,7 @@ const AuthPage = () => {
         </div>
 
         {apiError && (
-          <div style={{ marginBottom: '1rem' }}>
+          <div className="auth-alert-wrap">
             <ErrorMessage message={apiError} onDismiss={() => setApiError('')} />
           </div>
         )}
@@ -325,7 +330,11 @@ const AuthPage = () => {
               }
             />
 
-            <button type="submit" className="btn btn-primary btn-block" disabled={isSubmitting}>
+            <button
+              type="submit"
+              className={`btn btn-primary btn-block ${isSubmitting ? 'btn--loading' : ''}`}
+              disabled={isSubmitting}
+            >
               {isSubmitting ? 'Signing In...' : 'Sign In'}
             </button>
 
@@ -428,7 +437,11 @@ const AuthPage = () => {
               }
             />
 
-            <button type="submit" className="btn btn-primary btn-block" disabled={isSubmitting}>
+            <button
+              type="submit"
+              className={`btn btn-primary btn-block ${isSubmitting ? 'btn--loading' : ''}`}
+              disabled={isSubmitting}
+            >
               {isSubmitting ? 'Creating Account...' : 'Register Account'}
             </button>
 

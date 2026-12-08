@@ -1,6 +1,7 @@
-import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Suspense, lazy } from 'react';
 import { AuthProvider, getDefaultRouteForRole } from './context/AuthContext.jsx';
+import { ToastProvider } from './components/Toast.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import NavBar from './components/NavBar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
@@ -107,7 +108,9 @@ const App = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppLayout />
+        <ToastProvider>
+          <AppLayout />
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   );

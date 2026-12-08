@@ -3,10 +3,13 @@ import { extractApiError } from '../services/api.js';
 import { fetchHubs, updateHubOperationalStatus } from '../services/hubService.js';
 import { lookupParcelForAgent, updateParcelStatus } from '../services/parcelService.js';
 import StatusBadge from '../components/StatusBadge.jsx';
-import LoadingSpinner from '../components/LoadingSpinner.jsx';
+import ShipmentStepper from '../components/ShipmentStepper.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import EmptyState from '../components/EmptyState.jsx';
-import { TruckIcon, WarehouseIcon } from '../components/Icons.jsx';
+import ToggleSwitch from '../components/ToggleSwitch.jsx';
+import { ListSkeleton } from '../components/Skeleton.jsx';
+import { useToast } from '../components/Toast.jsx';
+import { SearchIcon, TruckIcon, WarehouseIcon } from '../components/Icons.jsx';
 import './AgentPanelPage.css';
 
 const NEXT_PERMITTED_STATUS = {
@@ -24,20 +27,20 @@ const STATUS_LABELS = {
 };
 
 const AgentPanelPage = () => {
+  const { showToast } = useToast();
+
   // Parcel lookup & status transition state
   const [lookupInput, setLookupInput] = useState('');
   const [activeParcel, setActiveParcel] = useState(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
   const [statusUpdateLoading, setStatusUpdateLoading] = useState(false);
-  const [parcelSuccess, setParcelSuccess] = useState('');
 
   // Hub management state
   const [hubs, setHubs] = useState([]);
   const [hubsLoading, setHubsLoading] = useState(true);
   const [hubsError, setHubsError] = useState('');
   const [hubActionError, setHubActionError] = useState('');
-  const [hubActionSuccess, setHubActionSuccess] = useState('');
   const [updatingHubId, setUpdatingHubId] = useState('');
 
   const loadHubs = useCallback(async () => {
@@ -63,7 +66,6 @@ const AgentPanelPage = () => {
     e.preventDefault();
     const trimmed = lookupInput.trim();
     setLookupError('');
-    setParcelSuccess('');
 
     if (!trimmed) {
       setLookupError('Enter a tracking ID (e.g., SP-...) or parcel ID to look up.');
@@ -90,14 +92,13 @@ const AgentPanelPage = () => {
 
     setStatusUpdateLoading(true);
     setLookupError('');
-    setParcelSuccess('');
 
     try {
       const response = await updateParcelStatus(activeParcel._id, nextStatus);
       const updated = response?.parcel || response;
       setActiveParcel(updated);
-      setParcelSuccess(
-        `Waybill ${updated.trackingId} transitioned to "${STATUS_LABELS[updated.status] || updated.status}".`
+      showToast(
+        `${updated.trackingId} marked as ${STATUS_LABELS[updated.status] || updated.status}`
       );
     } catch (error) {
       setLookupError(
@@ -114,7 +115,6 @@ const AgentPanelPage = () => {
 
     setUpdatingHubId(hub._id);
     setHubActionError('');
-    setHubActionSuccess('');
 
     try {
       const response = await updateHubOperationalStatus(hub._id, nextOperational);
@@ -132,8 +132,8 @@ const AgentPanelPage = () => {
             : item
         )
       );
-      setHubActionSuccess(
-        `${hub.name} is now marked as ${nextOperational ? 'Operational' : 'Non-Operational'}.`
+      showToast(
+        `${hub.name} marked ${nextOperational ? 'Operational' : 'Non-Operational'}`
       );
     } catch (error) {
       setHubActionError(
@@ -153,14 +153,45 @@ const AgentPanelPage = () => {
             Agent Dispatch Console
           </h1>
           <p className="page-subtitle">
-            Look up shipments by tracking ID or parcel ID to advance delivery milestones, and
-            manage hub operational status.
+            Scan or enter a tracking ID to advance parcel delivery stages, and control hub
+            operational availability.
           </p>
         </div>
       </header>
 
+      {/* Fast Operational Lookup Bar */}
+      <div className="surface-card agent-lookup-banner">
+        <form className="agent-lookup-form" onSubmit={handleParcelLookup}>
+          <div className="agent-lookup-input-wrap">
+            <span className="agent-lookup-icon" aria-hidden="true">
+              <SearchIcon size={18} />
+            </span>
+            <label htmlFor="agent-parcel-lookup" className="sr-only">
+              Tracking ID or Parcel ID
+            </label>
+            <input
+              id="agent-parcel-lookup"
+              type="search"
+              autoFocus
+              className="form-control agent-lookup-input"
+              placeholder="Scan or enter Tracking ID (e.g. SP-...) or Parcel ID and press Enter"
+              value={lookupInput}
+              onChange={(e) => setLookupInput(e.target.value)}
+              disabled={lookupLoading}
+            />
+          </div>
+          <button
+            type="submit"
+            className={`btn btn-secondary ${lookupLoading ? 'btn--loading' : ''}`}
+            disabled={lookupLoading}
+          >
+            {lookupLoading ? 'Searching...' : 'Look Up Parcel'}
+          </button>
+        </form>
+      </div>
+
       <div className="agent-sections">
-        {/* Parcel Operations Section */}
+        {/* Left: Parcel Lookup Result & Transition */}
         <section className="surface-card agent-panel-card" aria-labelledby="parcel-ops-heading">
           <div className="agent-panel-card__header">
             <div>
@@ -169,47 +200,23 @@ const AgentPanelPage = () => {
                 <span>Parcel Operations</span>
               </h2>
               <p className="agent-panel-card__subtitle">
-                Allowed lifecycle: Booked &rarr; In Transit &rarr; Out for Delivery &rarr; Delivered
+                Allowed sequence: Booked &rarr; In Transit &rarr; Out for Delivery &rarr; Delivered
               </p>
             </div>
           </div>
 
           <div className="agent-panel-card__body">
-            <form className="agent-lookup-form" onSubmit={handleParcelLookup}>
-              <label htmlFor="agent-parcel-lookup" className="form-label" style={{ display: 'none' }}>
-                Tracking ID or Parcel ID
-              </label>
-              <input
-                id="agent-parcel-lookup"
-                type="search"
-                className="form-control mono-text"
-                placeholder="Enter Tracking ID (SP-...) or Parcel ID..."
-                value={lookupInput}
-                onChange={(e) => setLookupInput(e.target.value)}
-                disabled={lookupLoading}
-              />
-              <button type="submit" className="btn btn-primary" disabled={lookupLoading}>
-                {lookupLoading ? 'Searching...' : 'Find Parcel'}
-              </button>
-            </form>
-
             {lookupError && (
               <ErrorMessage message={lookupError} onDismiss={() => setLookupError('')} />
             )}
 
-            {parcelSuccess && (
-              <div className="agent-feedback-success" role="status">
-                {parcelSuccess}
-              </div>
-            )}
-
             {lookupLoading ? (
-              <LoadingSpinner label="Looking up parcel record..." />
+              <ListSkeleton rows={2} />
             ) : !activeParcel ? (
               <EmptyState
                 icon={<TruckIcon size={22} />}
-                title="Lookup a Parcel to Update Status"
-                description="Enter a valid tracking ID or MongoDB parcel ID above to inspect shipment details and advance its delivery stage."
+                title="Ready for parcel lookup"
+                description="Enter a tracking ID or MongoDB parcel ID above and press Enter to inspect its details."
               />
             ) : (
               <article className="agent-parcel-detail">
@@ -220,6 +227,11 @@ const AgentPanelPage = () => {
                   </div>
                   <StatusBadge status={activeParcel.status} />
                 </div>
+
+                <ShipmentStepper
+                  status={activeParcel.status}
+                  updatedAt={activeParcel.updatedAt}
+                />
 
                 <div className="agent-parcel-detail__grid">
                   <div>
@@ -236,16 +248,17 @@ const AgentPanelPage = () => {
                   </div>
                   <div>
                     <span className="agent-detail-item__label">Weight &amp; Service</span>
-                    <span className="agent-detail-item__value">
+                    <span
+                      className="agent-detail-item__value tabular-nums"
+                      style={{ textTransform: 'capitalize' }}
+                    >
                       <span className="mono-text">{activeParcel.weightKg} kg</span> &middot;{' '}
-                      <span style={{ textTransform: 'capitalize' }}>
-                        {activeParcel.serviceType}
-                      </span>
+                      {activeParcel.serviceType}
                     </span>
                   </div>
                   <div>
-                    <span className="agent-detail-item__label">Charge</span>
-                    <span className="agent-detail-item__value mono-text">
+                    <span className="agent-detail-item__label">Confirmed Charge</span>
+                    <span className="agent-detail-item__value mono-text tabular-nums">
                       ₹{activeParcel.charge}
                     </span>
                   </div>
@@ -261,34 +274,27 @@ const AgentPanelPage = () => {
 
                 <div className="agent-transition-box">
                   <div>
-                    <span className="agent-detail-item__label">Status Transition Control</span>
-                    <div style={{ fontSize: '0.875rem', marginTop: '2px' }}>
+                    <span className="agent-detail-item__label">Next Status Transition</span>
+                    <div style={{ fontSize: 'var(--text-14)' }}>
                       Current:{' '}
                       <strong>{STATUS_LABELS[activeParcel.status] || activeParcel.status}</strong>
-                      {' · '}
-                      Next Permitted:{' '}
-                      <strong>
-                        {nextStatus
-                          ? STATUS_LABELS[nextStatus]
-                          : 'None (Final state reached)'}
-                      </strong>
                     </div>
                   </div>
 
                   {nextStatus ? (
                     <button
                       type="button"
-                      className="btn btn-accent"
+                      className={`btn btn-primary ${statusUpdateLoading ? 'btn--loading' : ''}`}
                       disabled={statusUpdateLoading}
                       onClick={handleAdvanceStatus}
                     >
                       {statusUpdateLoading
                         ? 'Updating...'
-                        : `Advance to ${STATUS_LABELS[nextStatus]}`}
+                        : `Mark as ${STATUS_LABELS[nextStatus]}`}
                     </button>
                   ) : (
                     <button type="button" className="btn btn-secondary" disabled>
-                      Final State Locked
+                      Final State Reached
                     </button>
                   )}
                 </div>
@@ -297,16 +303,16 @@ const AgentPanelPage = () => {
           </div>
         </section>
 
-        {/* Hub Management Section */}
+        {/* Right: Hub List with Accessible Toggle Switches */}
         <section className="surface-card agent-panel-card" aria-labelledby="hub-mgmt-heading">
           <div className="agent-panel-card__header">
             <div>
               <h2 id="hub-mgmt-heading" className="agent-panel-card__title">
                 <WarehouseIcon size={19} />
-                <span>Hub Management</span>
+                <span>Hub Availability</span>
               </h2>
               <p className="agent-panel-card__subtitle">
-                Toggle hub operational status for customer bookings.
+                Switch hubs operational or non-operational.
               </p>
             </div>
             <button
@@ -315,7 +321,7 @@ const AgentPanelPage = () => {
               onClick={loadHubs}
               disabled={hubsLoading}
             >
-              Refresh Hubs
+              Refresh
             </button>
           </div>
 
@@ -324,21 +330,15 @@ const AgentPanelPage = () => {
               <ErrorMessage message={hubActionError} onDismiss={() => setHubActionError('')} />
             )}
 
-            {hubActionSuccess && (
-              <div className="agent-feedback-success" role="status">
-                {hubActionSuccess}
-              </div>
-            )}
-
             {hubsLoading ? (
-              <LoadingSpinner label="Loading regional hubs..." />
+              <ListSkeleton rows={3} />
             ) : hubsError ? (
               <ErrorMessage message={hubsError} onRetry={loadHubs} />
             ) : hubs.length === 0 ? (
               <EmptyState
                 icon={<WarehouseIcon size={22} />}
-                title="No Hubs Found"
-                description="No dispatch hubs were returned by the backend server."
+                title="No hubs found"
+                description="No dispatch hubs were returned by the server."
               />
             ) : (
               <div className="agent-list">
@@ -354,37 +354,20 @@ const AgentPanelPage = () => {
                             <span className="mono-text">{hub.pincode}</span>
                           </div>
                         </div>
-                        <span
-                          className={`hub-status-pill ${
-                            hub.isOperational
-                              ? 'hub-status-pill--active'
-                              : 'hub-status-pill--inactive'
-                          }`}
-                        >
-                          {hub.isOperational ? 'Operational' : 'Non-Operational'}
-                        </span>
                       </div>
 
                       <div className="agent-row__controls">
-                        <span className="agent-row__meta">
+                        <span className="agent-row__meta" style={{ marginTop: 0 }}>
                           {hub.isOperational
-                            ? 'Available for customer origin selection'
-                            : 'Suspended from new parcel bookings'}
+                            ? 'Accepting new parcel bookings'
+                            : 'Paused from new bookings'}
                         </span>
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${
-                            hub.isOperational ? 'btn-danger-outline' : 'btn-primary'
-                          }`}
+                        <ToggleSwitch
+                          checked={hub.isOperational}
                           disabled={isUpdating}
-                          onClick={() => handleToggleHubStatus(hub)}
-                        >
-                          {isUpdating
-                            ? 'Saving...'
-                            : hub.isOperational
-                              ? 'Mark Non-Operational'
-                              : 'Mark Operational'}
-                        </button>
+                          label={`Toggle operational status for ${hub.name}`}
+                          onChange={() => handleToggleHubStatus(hub)}
+                        />
                       </div>
                     </article>
                   );

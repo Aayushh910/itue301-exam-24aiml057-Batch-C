@@ -9,7 +9,7 @@ const ErrorMessage = ({ message, onRetry, retryLabel = 'Retry', onDismiss }) => 
         <AlertCircleIcon size={18} />
         <p className="alert-banner__message">{message}</p>
       </div>
-      <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+      <div className="alert-banner__actions">
         {onRetry && (
           <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
             {retryLabel}

@@ -93,7 +93,6 @@ const NavBar = () => {
             <PackageIcon size={18} />
           </span>
           <span>SwiftParcel</span>
-          <span className="navbar__brand-tag">Dispatch</span>
         </NavLink>
 
         {isAuthenticated && (
@@ -107,7 +106,7 @@ const NavBar = () => {
                 <span className="navbar__user-name">{customer.name}</span>
                 <span className="navbar__user-role">{role}</span>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
+              <button type="button" className="navbar__signout" onClick={handleLogout}>
                 <LogOutIcon size={15} />
                 <span>Sign Out</span>
               </button>
@@ -119,6 +118,7 @@ const NavBar = () => {
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-drawer"
             >
               {mobileOpen ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
             </button>
@@ -127,15 +127,18 @@ const NavBar = () => {
       </div>
 
       {isAuthenticated && (
-        <div className={`navbar__mobile-drawer ${mobileOpen ? 'navbar__mobile-drawer--open' : ''}`}>
+        <div
+          id="mobile-nav-drawer"
+          className={`navbar__mobile-drawer ${mobileOpen ? 'navbar__mobile-drawer--open' : ''}`}
+        >
           {renderRoleLinks(closeMenu)}
 
           <div className="navbar__mobile-user">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)' }}>
               <span className="navbar__user-name">{customer.name}</span>
               <span className="navbar__user-role">{role}</span>
             </div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
+            <button type="button" className="navbar__signout" onClick={handleLogout}>
               <LogOutIcon size={15} />
               <span>Sign Out</span>
             </button>

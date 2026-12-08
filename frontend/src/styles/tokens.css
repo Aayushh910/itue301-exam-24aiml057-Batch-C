@@ -1,83 +1,95 @@
 :root {
-  /* Palette — Archival Paper & Pine-Slate Courier Identity */
-  --color-bg-canvas: #f6f5f1;
-  --color-bg-surface: #ffffff;
-  --color-bg-subtle: #efece6;
-  --color-bg-muted: #e5e1d8;
+  /* Core Palette */
+  --color-primary: #16324F;
+  --color-primary-hover: #0F253C;
+  --color-primary-soft: #E8EEF5;
+  --color-primary-border: #C6D4E3;
 
-  --color-ink-primary: #18181b;
-  --color-ink-secondary: #4a4a52;
-  --color-ink-muted: #6e6e77;
-  --color-ink-inverse: #fafaf8;
+  --color-accent: #B4501A;
+  --color-accent-hover: #963F10;
+  --color-accent-soft: #FDF1EB;
+  --color-accent-border: #F2CDBB;
 
-  --color-brand-primary: #1b3b36;
-  --color-brand-primary-hover: #142c28;
-  --color-brand-primary-soft: #e9f0ee;
+  --color-bg: #F6F5F2;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #EFEDE7;
+  --color-border: #E3E0D9;
+  --color-border-strong: #C9C4B8;
 
-  --color-brand-accent: #c2410c;
-  --color-brand-accent-hover: #9a3412;
-  --color-brand-accent-soft: #fff2eb;
+  --color-text: #1B2430;
+  --color-text-muted: #596273;
+  --color-text-inverse: #FFFFFF;
+  --color-text-inverse-muted: #CBD5E1;
 
-  --color-border-subtle: #dfdcd3;
-  --color-border-strong: #c5c0b4;
+  --color-focus: #2563EB;
+  --color-focus-ring: #BFDBFE;
 
-  /* Semantic & Status Colors */
-  --color-danger: #b91c1c;
-  --color-danger-bg: #fef2f2;
-  --color-danger-border: #fecaca;
+  /* Semantic Feedback */
+  --color-danger: #A61B12;
+  --color-danger-hover: #88150E;
+  --color-danger-bg: #FDEBE9;
+  --color-danger-border: #F5C2BE;
 
-  --color-warning: #b45309;
-  --color-warning-bg: #fffbeb;
-  --color-warning-border: #fde68a;
+  --color-success: #166534;
+  --color-success-bg: #E5F3E9;
+  --color-success-border: #B7DEC2;
 
-  --color-success: #15803d;
-  --color-success-bg: #f0fdf4;
-  --color-success-border: #bbf7d0;
+  --color-warning: #8A4B08;
+  --color-warning-bg: #FDF0D9;
+  --color-warning-border: #F4D29A;
 
-  --color-info: #1d4ed8;
-  --color-info-bg: #eff6ff;
-  --color-info-border: #bfdbfe;
+  --color-backdrop: rgba(27, 36, 48, 0.48);
 
-  --color-teal: #0f766e;
-  --color-teal-bg: #f0fdfa;
-  --color-teal-border: #99f6e4;
+  /* Parcel Status Tokens */
+  --status-booked-text: #3F4C5F;
+  --status-booked-bg: #ECEFF3;
+  --status-booked-border: #D5DCE4;
+
+  --status-in-transit-text: #1D4ED8;
+  --status-in-transit-bg: #E8EFFD;
+  --status-in-transit-border: #C4D6FA;
+
+  --status-out-for-delivery-text: #8A4B08;
+  --status-out-for-delivery-bg: #FDF0D9;
+  --status-out-for-delivery-border: #F4D29A;
+
+  --status-delivered-text: #166534;
+  --status-delivered-bg: #E5F3E9;
+  --status-delivered-border: #B7DEC2;
+
+  --status-cancelled-text: #A61B12;
+  --status-cancelled-bg: #FDEBE9;
+  --status-cancelled-border: #F5C2BE;
 
   /* Typography */
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.125rem;
+  --text-12: 0.75rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-20: 1.25rem;
+  --text-24: 1.5rem;
+  --text-32: 2rem;
 
-  /* Spacing Scale */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
+  /* 4px Spacing Scale */
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
 
-  /* Radii & Shadows */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  /* Radii & Single Subtle Shadow */
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --shadow-subtle: 0 1px 3px rgba(27, 36, 48, 0.08);
 
-  --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.05);
-  --shadow-sm: 0 2px 6px rgba(24, 24, 27, 0.06);
-  --shadow-md: 0 8px 24px rgba(24, 24, 27, 0.08);
-
-  /* Layout */
-  --container-max: 1160px;
+  /* Layout & Timing */
+  --container-max: 1200px;
   --nav-height: 64px;
+  --control-height: 44px;
+  --control-height-sm: 36px;
   --transition-fast: 150ms ease;
 }

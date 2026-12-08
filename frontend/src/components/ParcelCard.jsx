@@ -1,25 +1,70 @@
+import { useState } from 'react';
 import StatusBadge from './StatusBadge.jsx';
-import { ZapIcon } from './Icons.jsx';
+import { ArrowRightIcon, CheckIcon, CopyIcon, ZapIcon } from './Icons.jsx';
 import './ParcelCard.css';
+
+const formatBookingDate = (value) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString(undefined, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
 
 const ParcelCard = ({
   trackingId,
+  originHub,
   destinationCity,
+  createdAt,
   weightKg,
   serviceType,
   status,
   charge,
   onCancel,
 }) => {
+  const [copied, setCopied] = useState(false);
+
   const isExpress = serviceType === 'express';
   const canCancel = status === 'booked';
+
+  const originLabel =
+    typeof originHub === 'string'
+      ? originHub
+      : originHub?.city
+        ? `${originHub.name} (${originHub.city})`
+        : originHub?.name || 'Origin Hub';
+
+  const handleCopyTracking = async () => {
+    if (!trackingId) return;
+    try {
+      await navigator.clipboard.writeText(trackingId);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
 
   return (
     <article className="parcel-card">
       <header className="parcel-card__header">
         <div>
           <span className="parcel-card__tracking-label">Waybill ID</span>
-          <span className="parcel-card__tracking-id">{trackingId}</span>
+          <div className="parcel-card__tracking-row">
+            <span className="parcel-card__tracking-id">{trackingId}</span>
+            <button
+              type="button"
+              className="parcel-card__copy-btn"
+              onClick={handleCopyTracking}
+              aria-label={`Copy tracking ID ${trackingId}`}
+            >
+              {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
+            </button>
+          </div>
         </div>
         <div className="parcel-card__badges">
           {isExpress && (
@@ -33,20 +78,23 @@ const ParcelCard = ({
       </header>
 
       <div className="parcel-card__body">
-        <div className="parcel-card__field parcel-card__field--full">
-          <span className="parcel-card__label">Destination City</span>
-          <span className="parcel-card__value">{destinationCity}</span>
+        <div className="parcel-card__route" aria-label="Shipment route">
+          <span>{originLabel}</span>
+          <span className="parcel-card__route-arrow" aria-hidden="true">
+            <ArrowRightIcon size={14} />
+          </span>
+          <span>{destinationCity}</span>
         </div>
 
         <div className="parcel-card__field">
-          <span className="parcel-card__label">Weight</span>
-          <span className="parcel-card__value mono-text">{weightKg} kg</span>
+          <span className="parcel-card__label">Booked Date</span>
+          <span className="parcel-card__value tabular-nums">{formatBookingDate(createdAt)}</span>
         </div>
 
         <div className="parcel-card__field">
-          <span className="parcel-card__label">Service Tier</span>
-          <span className="parcel-card__value" style={{ textTransform: 'capitalize' }}>
-            {serviceType}
+          <span className="parcel-card__label">Weight &amp; Service</span>
+          <span className="parcel-card__value tabular-nums" style={{ textTransform: 'capitalize' }}>
+            <span className="mono-text">{weightKg} kg</span> &middot; {serviceType}
           </span>
         </div>
       </div>

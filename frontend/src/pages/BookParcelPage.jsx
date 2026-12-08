@@ -4,10 +4,11 @@ import { extractApiError } from '../services/api.js';
 import { fetchHubs } from '../services/hubService.js';
 import { createParcel } from '../services/parcelService.js';
 import FormInput from '../components/FormInput.jsx';
-import LoadingSpinner from '../components/LoadingSpinner.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import EmptyState from '../components/EmptyState.jsx';
-import { WarehouseIcon } from '../components/Icons.jsx';
+import { ListSkeleton } from '../components/Skeleton.jsx';
+import { useToast } from '../components/Toast.jsx';
+import { CheckIcon, CopyIcon, WarehouseIcon } from '../components/Icons.jsx';
 import './BookParcelPage.css';
 
 const BASE_CHARGE = 50;
@@ -16,6 +17,8 @@ const MIN_WEIGHT_KG = 0.1;
 const MAX_WEIGHT_KG = 30;
 
 const BookParcelPage = () => {
+  const { showToast } = useToast();
+
   const [hubs, setHubs] = useState([]);
   const [hubsLoading, setHubsLoading] = useState(true);
   const [hubsError, setHubsError] = useState('');
@@ -28,6 +31,7 @@ const BookParcelPage = () => {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [bookedParcel, setBookedParcel] = useState(null);
+  const [copiedId, setCopiedId] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const loadHubs = useCallback(async () => {
@@ -100,11 +104,24 @@ const BookParcelPage = () => {
     return Object.keys(errors).length === 0;
   };
 
+  const handleCopyBookedId = async () => {
+    if (!bookedParcel?.trackingId) return;
+    try {
+      await navigator.clipboard.writeText(bookedParcel.trackingId);
+      setCopiedId(true);
+      showToast(`Copied tracking ID ${bookedParcel.trackingId}`);
+      window.setTimeout(() => setCopiedId(false), 1800);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
     setSubmitError('');
     setBookedParcel(null);
+    setCopiedId(false);
 
     if (!validateForm()) return;
 
@@ -119,6 +136,7 @@ const BookParcelPage = () => {
 
       const created = response?.parcel || response;
       setBookedParcel(created);
+      showToast(`Parcel booked: ${created.trackingId}`);
       setOriginHubId('');
       setDestinationCity('');
       setWeightKg('');
@@ -142,17 +160,17 @@ const BookParcelPage = () => {
             Book a Parcel
           </h1>
           <p className="page-subtitle">
-            Select an operational origin hub, enter destination details, and review the live
-            weight-based courier tariff before dispatch.
+            Choose an operational origin hub, specify parcel details, and confirm the live tariff
+            before dispatch.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <div className="page-header__actions">
           <Link to="/dashboard" className="btn btn-secondary">
             Dashboard
           </Link>
           <Link to="/my-parcels" className="btn btn-secondary">
-            View My Parcels
+            My Parcels
           </Link>
         </div>
       </header>
@@ -160,53 +178,55 @@ const BookParcelPage = () => {
       <div className="booking-grid">
         <div className="surface-card booking-form-card">
           {bookedParcel?.trackingId && (
-            <div className="booking-success-box" role="status" style={{ marginBottom: '1.25rem' }}>
-              <div>
-                Parcel booked successfully. Waybill ID:{' '}
-                <strong className="mono-text">{bookedParcel.trackingId}</strong> &middot; Confirmed
-                Charge: <strong className="mono-text">₹{bookedParcel.charge}</strong>
+            <div className="booking-success-box" role="status">
+              <div className="booking-success-box__row">
+                <div>
+                  <strong>Booking Confirmed</strong> &middot; Waybill{' '}
+                  <span className="mono-text">{bookedParcel.trackingId}</span> &middot; Charge{' '}
+                  <span className="mono-text tabular-nums">₹{bookedParcel.charge}</span>
+                </div>
               </div>
-              <div style={{ marginTop: '0.6rem' }}>
+              <div className="booking-success-box__actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleCopyBookedId}
+                >
+                  {copiedId ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+                  <span>{copiedId ? 'Copied Tracking ID' : 'Copy Tracking ID'}</span>
+                </button>
                 <Link to="/my-parcels" className="btn btn-secondary btn-sm">
-                  Go to My Parcels
+                  View in My Parcels
                 </Link>
               </div>
             </div>
           )}
 
           {submitError && (
-            <div style={{ marginBottom: '1.25rem' }}>
+            <div style={{ marginBottom: 'var(--space-16)' }}>
               <ErrorMessage message={submitError} onDismiss={() => setSubmitError('')} />
             </div>
           )}
 
           <form className="booking-form" onSubmit={handleSubmit} noValidate>
-            <div>
-              <h2 className="booking-section-title">Dispatch Details</h2>
-              <p className="booking-section-desc">
-                Only active operational hubs can accept outgoing parcels.
-              </p>
-            </div>
-
-            <div className="form-field">
-              <label className="form-label" htmlFor="originHubId">
-                Origin Hub
-                <span className="form-required" aria-hidden="true">
-                  *
-                </span>
-              </label>
+            {/* Group 1: Route */}
+            <div className="booking-group">
+              <div className="booking-group__header">
+                <h2 className="booking-group__title">1. Route</h2>
+                <p className="booking-group__desc">
+                  Only operational hubs can accept new dispatches.
+                </p>
+              </div>
 
               {hubsLoading ? (
-                <div className="surface-panel" style={{ padding: '0.85rem 1rem' }}>
-                  <LoadingSpinner size="sm" label="Fetching operational dispatch hubs..." />
-                </div>
+                <ListSkeleton rows={1} />
               ) : hubsError ? (
                 <ErrorMessage message={hubsError} onRetry={loadHubs} retryLabel="Reload Hubs" />
               ) : operationalHubs.length === 0 ? (
                 <EmptyState
                   icon={<WarehouseIcon size={20} />}
-                  title="No Operational Hubs Available"
-                  description="There are currently no operational hubs accepting bookings. Please try again later."
+                  title="No operational hubs available"
+                  description="All dispatch hubs are currently paused. Refresh to check availability."
                   action={
                     <button type="button" className="btn btn-secondary btn-sm" onClick={loadHubs}>
                       Refresh Hubs
@@ -214,89 +234,105 @@ const BookParcelPage = () => {
                   }
                 />
               ) : (
-                <>
-                  <select
-                    id="originHubId"
-                    name="originHubId"
-                    value={originHubId}
+                <div className="booking-route-fields">
+                  <div className="form-field">
+                    <label className="form-label" htmlFor="originHubId">
+                      Origin Hub
+                      <span className="form-required" aria-hidden="true">
+                        *
+                      </span>
+                    </label>
+                    <select
+                      id="originHubId"
+                      name="originHubId"
+                      value={originHubId}
+                      onChange={(e) => {
+                        setOriginHubId(e.target.value);
+                        if (fieldErrors.originHubId) {
+                          setFieldErrors((prev) => ({ ...prev, originHubId: '' }));
+                        }
+                      }}
+                      disabled={isSubmitting}
+                      aria-invalid={Boolean(fieldErrors.originHubId)}
+                      className={`form-control ${
+                        fieldErrors.originHubId ? 'form-control--error' : ''
+                      }`}
+                    >
+                      <option value="">Select operational hub...</option>
+                      {hubs.map((hub) => (
+                        <option key={hub._id} value={hub._id} disabled={!hub.isOperational}>
+                          {hub.name} — {hub.city} ({hub.pincode})
+                          {!hub.isOperational ? ' [Non-Operational]' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldErrors.originHubId && (
+                      <p className="form-error" role="alert">
+                        {fieldErrors.originHubId}
+                      </p>
+                    )}
+                  </div>
+
+                  <FormInput
+                    name="destinationCity"
+                    label="Destination City"
+                    type="text"
+                    value={destinationCity}
                     onChange={(e) => {
-                      setOriginHubId(e.target.value);
-                      if (fieldErrors.originHubId) {
-                        setFieldErrors((prev) => ({ ...prev, originHubId: '' }));
+                      setDestinationCity(e.target.value);
+                      if (fieldErrors.destinationCity) {
+                        setFieldErrors((prev) => ({ ...prev, destinationCity: '' }));
                       }
                     }}
+                    placeholder="e.g., Pune, Hyderabad"
+                    required
                     disabled={isSubmitting}
-                    aria-invalid={Boolean(fieldErrors.originHubId)}
-                    className={`form-control ${
-                      fieldErrors.originHubId ? 'form-control--error' : ''
-                    }`}
-                  >
-                    <option value="">Select an operational origin hub...</option>
-                    {hubs.map((hub) => (
-                      <option
-                        key={hub._id}
-                        value={hub._id}
-                        disabled={!hub.isOperational}
-                      >
-                        {hub.name} — {hub.city} ({hub.pincode})
-                        {!hub.isOperational ? ' [Non-Operational]' : ''}
-                      </option>
-                    ))}
-                  </select>
-                  {fieldErrors.originHubId && (
-                    <p className="form-error" role="alert">
-                      {fieldErrors.originHubId}
-                    </p>
-                  )}
-                </>
+                    error={fieldErrors.destinationCity}
+                  />
+                </div>
               )}
             </div>
 
-            <FormInput
-              name="destinationCity"
-              label="Destination City"
-              type="text"
-              value={destinationCity}
-              onChange={(e) => {
-                setDestinationCity(e.target.value);
-                if (fieldErrors.destinationCity) {
-                  setFieldErrors((prev) => ({ ...prev, destinationCity: '' }));
-                }
-              }}
-              placeholder="e.g., Pune, Hyderabad, Jaipur"
-              required
-              disabled={isSubmitting}
-              error={fieldErrors.destinationCity}
-            />
+            {/* Group 2: Parcel */}
+            <div className="booking-group">
+              <div className="booking-group__header">
+                <h2 className="booking-group__title">2. Parcel</h2>
+                <p className="booking-group__desc">
+                  Specify accurate parcel weight for tariff calculation.
+                </p>
+              </div>
 
-            <FormInput
-              name="weightKg"
-              label="Parcel Weight (kg)"
-              type="number"
-              min={MIN_WEIGHT_KG}
-              max={MAX_WEIGHT_KG}
-              step="0.1"
-              value={weightKg}
-              onChange={(e) => {
-                setWeightKg(e.target.value);
-                if (fieldErrors.weightKg) {
-                  setFieldErrors((prev) => ({ ...prev, weightKg: '' }));
-                }
-              }}
-              placeholder="Enter weight between 0.1 and 30 kg"
-              hint={`Accepted range: ${MIN_WEIGHT_KG} kg to ${MAX_WEIGHT_KG} kg`}
-              required
-              disabled={isSubmitting}
-              error={fieldErrors.weightKg}
-            />
+              <FormInput
+                name="weightKg"
+                label="Parcel Weight (kg)"
+                type="number"
+                min={MIN_WEIGHT_KG}
+                max={MAX_WEIGHT_KG}
+                step="0.1"
+                value={weightKg}
+                onChange={(e) => {
+                  setWeightKg(e.target.value);
+                  if (fieldErrors.weightKg) {
+                    setFieldErrors((prev) => ({ ...prev, weightKg: '' }));
+                  }
+                }}
+                placeholder="0.1 – 30.0"
+                hint={`Accepted range: ${MIN_WEIGHT_KG} kg to ${MAX_WEIGHT_KG} kg`}
+                required
+                disabled={isSubmitting}
+                error={fieldErrors.weightKg}
+              />
+            </div>
 
-            <div className="form-field">
-              <span className="form-label">
-                Service Type
-                <span className="form-required" aria-hidden="true">
-                  *
-                </span>
-              </span>
+            {/* Group 3: Service */}
+            <div className="booking-group">
+              <div className="booking-group__header">
+                <h2 className="booking-group__title">3. Service</h2>
+                <p className="booking-group__desc">
+                  Choose delivery speed and priority tier.
+                </p>
+              </div>
+
               <div className="service-tier-grid" role="radiogroup" aria-label="Service Type">
                 <label
                   className={`service-tier-option ${
@@ -351,7 +387,7 @@ const BookParcelPage = () => {
 
             <button
               type="submit"
-              className="btn btn-accent btn-block"
+              className={`btn btn-primary btn-block ${isSubmitting ? 'btn--loading' : ''}`}
               disabled={isSubmitting || hubsLoading || operationalHubs.length === 0}
             >
               {isSubmitting ? 'Submitting Booking...' : 'Confirm Parcel Booking'}
@@ -400,6 +436,10 @@ const BookParcelPage = () => {
                   Weight Fee ({hasValidWeight ? `${parsedWeight} kg × ₹${PER_KG_RATE}` : '—'})
                 </span>
                 <strong>{hasValidWeight ? `₹${weightFee.toFixed(2)}` : '—'}</strong>
+              </li>
+              <li className="fare-breakdown-row">
+                <span>Subtotal</span>
+                <strong>{hasValidWeight ? `₹${subtotal.toFixed(2)}` : '—'}</strong>
               </li>
               <li className="fare-breakdown-row">
                 <span>Service Multiplier</span>
