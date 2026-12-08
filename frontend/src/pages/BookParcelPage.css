@@ -1,0 +1,236 @@
+.booking-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.booking-form-card {
+  padding: var(--space-6);
+}
+
+.booking-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.booking-section-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.booking-section-desc {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-ink-secondary);
+}
+
+.service-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.service-tier-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.service-tier-option:hover {
+  border-color: var(--color-brand-primary);
+}
+
+.service-tier-option--selected {
+  border-color: var(--color-brand-primary);
+  background-color: var(--color-brand-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--color-brand-primary);
+}
+
+.service-tier-option input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.service-tier-option__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.service-tier-option__name {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.service-tier-option__mult {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-brand-primary);
+}
+
+.service-tier-option__desc {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-ink-secondary);
+}
+
+/* Sticky Waybill Fare Breakdown */
+.fare-summary {
+  position: sticky;
+  top: calc(var(--nav-height) + var(--space-6));
+  overflow: hidden;
+}
+
+.fare-summary__header {
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--color-brand-primary);
+  color: var(--color-ink-inverse);
+}
+
+.fare-summary__eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f3c8b2;
+}
+
+.fare-summary__title {
+  margin: 2px 0 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.fare-summary__body {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fare-summary__route {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fare-summary__route-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.fare-summary__route-label {
+  color: var(--color-ink-muted);
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+}
+
+.fare-summary__route-value {
+  font-weight: 600;
+  color: var(--color-ink-primary);
+  text-align: right;
+}
+
+.fare-breakdown-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fare-breakdown-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-ink-secondary);
+}
+
+.fare-breakdown-row strong {
+  font-family: var(--font-mono);
+  color: var(--color-ink-primary);
+}
+
+.fare-summary__total {
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--color-border-strong);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.fare-summary__total-label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.fare-summary__total-amount {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--color-brand-accent);
+}
+
+.fare-summary__formula {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-ink-muted);
+}
+
+.booking-success-box {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-success-border);
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 900px) {
+  .booking-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fare-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 540px) {
+  .service-tier-grid {
+    grid-template-columns: 1fr;
+  }
+}
