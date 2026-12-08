@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { extractApiError } from '../services/api.js';
 import { fetchHubs, updateHubOperationalStatus } from '../services/hubService.js';
-import { fetchAgentParcels, updateParcelStatus } from '../services/parcelService.js';
+import { lookupParcelForAgent, updateParcelStatus } from '../services/parcelService.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import LoadingSpinner from '../components/LoadingSpinner.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
@@ -9,51 +9,36 @@ import EmptyState from '../components/EmptyState.jsx';
 import { TruckIcon, WarehouseIcon } from '../components/Icons.jsx';
 import './AgentPanelPage.css';
 
-const PARCEL_STATUS_OPTIONS = [
-  { value: 'booked', label: 'Booked' },
-  { value: 'in_transit', label: 'In Transit' },
-  { value: 'out_for_delivery', label: 'Out for Delivery' },
-  { value: 'delivered', label: 'Delivered' },
-  { value: 'cancelled', label: 'Cancelled' },
-];
+const NEXT_PERMITTED_STATUS = {
+  booked: 'in_transit',
+  in_transit: 'out_for_delivery',
+  out_for_delivery: 'delivered',
+};
+
+const STATUS_LABELS = {
+  booked: 'Booked',
+  in_transit: 'In Transit',
+  out_for_delivery: 'Out for Delivery',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
 
 const AgentPanelPage = () => {
-  // Parcel Operations state
-  const [parcels, setParcels] = useState([]);
-  const [parcelsLoading, setParcelsLoading] = useState(true);
-  const [parcelsError, setParcelsError] = useState('');
-  const [parcelActionError, setParcelActionError] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [draftStatuses, setDraftStatuses] = useState({});
-  const [updatingTrackingId, setUpdatingTrackingId] = useState('');
+  // Parcel lookup & status transition state
+  const [lookupInput, setLookupInput] = useState('');
+  const [activeParcel, setActiveParcel] = useState(null);
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupError, setLookupError] = useState('');
+  const [statusUpdateLoading, setStatusUpdateLoading] = useState(false);
+  const [parcelSuccess, setParcelSuccess] = useState('');
 
-  // Hub Management state
+  // Hub management state
   const [hubs, setHubs] = useState([]);
   const [hubsLoading, setHubsLoading] = useState(true);
   const [hubsError, setHubsError] = useState('');
   const [hubActionError, setHubActionError] = useState('');
+  const [hubActionSuccess, setHubActionSuccess] = useState('');
   const [updatingHubId, setUpdatingHubId] = useState('');
-
-  const loadParcels = useCallback(async () => {
-    setParcelsLoading(true);
-    setParcelsError('');
-    try {
-      const data = await fetchAgentParcels();
-      const list = Array.isArray(data) ? data : data?.parcels || [];
-      setParcels(list);
-    } catch (error) {
-      setParcels([]);
-      setParcelsError(
-        extractApiError(
-          error,
-          'Unable to load parcels for dispatch operations. Backend parcel endpoints will be connected in Phase 2.'
-        )
-      );
-    } finally {
-      setParcelsLoading(false);
-    }
-  }, []);
 
   const loadHubs = useCallback(async () => {
     setHubsLoading(true);
@@ -64,50 +49,62 @@ const AgentPanelPage = () => {
       setHubs(list);
     } catch (error) {
       setHubs([]);
-      setHubsError(
-        extractApiError(
-          error,
-          'Unable to load dispatch hubs. Backend hub endpoints will be connected in Phase 2.'
-        )
-      );
+      setHubsError(extractApiError(error, 'Unable to load dispatch hubs.'));
     } finally {
       setHubsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadParcels();
     loadHubs();
-  }, [loadParcels, loadHubs]);
+  }, [loadHubs]);
 
-  const handleStatusDraftChange = (trackingId, nextStatus) => {
-    setDraftStatuses((prev) => ({ ...prev, [trackingId]: nextStatus }));
+  const handleParcelLookup = async (e) => {
+    e.preventDefault();
+    const trimmed = lookupInput.trim();
+    setLookupError('');
+    setParcelSuccess('');
+
+    if (!trimmed) {
+      setLookupError('Enter a tracking ID (e.g., SP-...) or parcel ID to look up.');
+      setActiveParcel(null);
+      return;
+    }
+
+    setLookupLoading(true);
+    try {
+      const data = await lookupParcelForAgent(trimmed);
+      setActiveParcel(data?.parcel || data);
+    } catch (error) {
+      setActiveParcel(null);
+      setLookupError(extractApiError(error, `No parcel found for "${trimmed}".`));
+    } finally {
+      setLookupLoading(false);
+    }
   };
 
-  const handleParcelStatusUpdate = async (parcel) => {
-    const trackingId = parcel.trackingId;
-    const nextStatus = draftStatuses[trackingId] || parcel.status;
-    if (!nextStatus || nextStatus === parcel.status || updatingTrackingId) return;
+  const nextStatus = activeParcel ? NEXT_PERMITTED_STATUS[activeParcel.status] || null : null;
 
-    setUpdatingTrackingId(trackingId);
-    setParcelActionError('');
+  const handleAdvanceStatus = async () => {
+    if (!activeParcel || !nextStatus || statusUpdateLoading) return;
+
+    setStatusUpdateLoading(true);
+    setLookupError('');
+    setParcelSuccess('');
 
     try {
-      const response = await updateParcelStatus(trackingId, nextStatus);
-      const updatedParcel = response?.parcel || response;
-      setParcels((prev) =>
-        prev.map((item) =>
-          item.trackingId === trackingId
-            ? { ...item, status: updatedParcel?.status || nextStatus }
-            : item
-        )
+      const response = await updateParcelStatus(activeParcel._id, nextStatus);
+      const updated = response?.parcel || response;
+      setActiveParcel(updated);
+      setParcelSuccess(
+        `Waybill ${updated.trackingId} transitioned to "${STATUS_LABELS[updated.status] || updated.status}".`
       );
     } catch (error) {
-      setParcelActionError(
-        extractApiError(error, `Failed to update status for waybill ${trackingId}.`)
+      setLookupError(
+        extractApiError(error, `Failed to update status for waybill ${activeParcel.trackingId}.`)
       );
     } finally {
-      setUpdatingTrackingId('');
+      setStatusUpdateLoading(false);
     }
   };
 
@@ -117,6 +114,7 @@ const AgentPanelPage = () => {
 
     setUpdatingHubId(hub._id);
     setHubActionError('');
+    setHubActionSuccess('');
 
     try {
       const response = await updateHubOperationalStatus(hub._id, nextOperational);
@@ -134,6 +132,9 @@ const AgentPanelPage = () => {
             : item
         )
       );
+      setHubActionSuccess(
+        `${hub.name} is now marked as ${nextOperational ? 'Operational' : 'Non-Operational'}.`
+      );
     } catch (error) {
       setHubActionError(
         extractApiError(error, `Failed to update operational state for ${hub.name}.`)
@@ -142,16 +143,6 @@ const AgentPanelPage = () => {
       setUpdatingHubId('');
     }
   };
-
-  const filteredParcels = parcels.filter((parcel) => {
-    const matchesStatus = statusFilter === 'all' || parcel.status === statusFilter;
-    const query = searchQuery.trim().toLowerCase();
-    const matchesQuery =
-      !query ||
-      parcel.trackingId?.toLowerCase().includes(query) ||
-      parcel.destinationCity?.toLowerCase().includes(query);
-    return matchesStatus && matchesQuery;
-  });
 
   return (
     <section aria-labelledby="agent-panel-heading">
@@ -162,8 +153,8 @@ const AgentPanelPage = () => {
             Agent Dispatch Console
           </h1>
           <p className="page-subtitle">
-            Manage active parcel transit milestones and control regional hub operational
-            availability.
+            Look up shipments by tracking ID or parcel ID to advance delivery milestones, and
+            manage hub operational status.
           </p>
         </div>
       </header>
@@ -178,129 +169,130 @@ const AgentPanelPage = () => {
                 <span>Parcel Operations</span>
               </h2>
               <p className="agent-panel-card__subtitle">
-                Update parcel transit stages across the delivery lifecycle.
+                Allowed lifecycle: Booked &rarr; In Transit &rarr; Out for Delivery &rarr; Delivered
               </p>
             </div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={loadParcels}
-              disabled={parcelsLoading}
-            >
-              Refresh Queue
-            </button>
           </div>
 
           <div className="agent-panel-card__body">
-            <div className="agent-toolbar">
-              <div className="agent-toolbar__search">
-                <label htmlFor="agent-parcel-search" className="form-label" style={{ display: 'none' }}>
-                  Search parcels
-                </label>
-                <input
-                  id="agent-parcel-search"
-                  type="search"
-                  className="form-control"
-                  placeholder="Search waybill ID or destination city..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              <div className="agent-toolbar__filter">
-                <label htmlFor="agent-status-filter" className="form-label" style={{ display: 'none' }}>
-                  Filter by status
-                </label>
-                <select
-                  id="agent-status-filter"
-                  className="form-control"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                >
-                  <option value="all">All Statuses</option>
-                  {PARCEL_STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {parcelActionError && (
-              <ErrorMessage
-                message={parcelActionError}
-                onDismiss={() => setParcelActionError('')}
+            <form className="agent-lookup-form" onSubmit={handleParcelLookup}>
+              <label htmlFor="agent-parcel-lookup" className="form-label" style={{ display: 'none' }}>
+                Tracking ID or Parcel ID
+              </label>
+              <input
+                id="agent-parcel-lookup"
+                type="search"
+                className="form-control mono-text"
+                placeholder="Enter Tracking ID (SP-...) or Parcel ID..."
+                value={lookupInput}
+                onChange={(e) => setLookupInput(e.target.value)}
+                disabled={lookupLoading}
               />
+              <button type="submit" className="btn btn-primary" disabled={lookupLoading}>
+                {lookupLoading ? 'Searching...' : 'Find Parcel'}
+              </button>
+            </form>
+
+            {lookupError && (
+              <ErrorMessage message={lookupError} onDismiss={() => setLookupError('')} />
             )}
 
-            {parcelsLoading ? (
-              <LoadingSpinner label="Loading dispatch queue..." />
-            ) : parcelsError ? (
-              <ErrorMessage message={parcelsError} onRetry={loadParcels} />
-            ) : filteredParcels.length === 0 ? (
+            {parcelSuccess && (
+              <div className="agent-feedback-success" role="status">
+                {parcelSuccess}
+              </div>
+            )}
+
+            {lookupLoading ? (
+              <LoadingSpinner label="Looking up parcel record..." />
+            ) : !activeParcel ? (
               <EmptyState
                 icon={<TruckIcon size={22} />}
-                title="No Parcels in Dispatch Queue"
-                description={
-                  parcels.length === 0
-                    ? 'No booked parcels are currently available from the backend.'
-                    : 'No parcels match the current search or status filter.'
-                }
+                title="Lookup a Parcel to Update Status"
+                description="Enter a valid tracking ID or MongoDB parcel ID above to inspect shipment details and advance its delivery stage."
               />
             ) : (
-              <div className="agent-list">
-                {filteredParcels.map((parcel) => {
-                  const currentDraft = draftStatuses[parcel.trackingId] || parcel.status;
-                  const isUpdating = updatingTrackingId === parcel.trackingId;
-                  const unchanged = currentDraft === parcel.status;
+              <article className="agent-parcel-detail">
+                <div className="agent-parcel-detail__head">
+                  <div>
+                    <span className="agent-detail-item__label">Waybill Tracking ID</span>
+                    <span className="agent-row__id">{activeParcel.trackingId}</span>
+                  </div>
+                  <StatusBadge status={activeParcel.status} />
+                </div>
 
-                  return (
-                    <article key={parcel.trackingId || parcel._id} className="agent-row">
-                      <div className="agent-row__top">
-                        <div>
-                          <div className="agent-row__id">{parcel.trackingId}</div>
-                          <div className="agent-row__meta">
-                            Destination: <strong>{parcel.destinationCity}</strong> &middot;{' '}
-                            <span className="mono-text">{parcel.weightKg} kg</span> &middot;{' '}
-                            <span style={{ textTransform: 'capitalize' }}>
-                              {parcel.serviceType}
-                            </span>
-                          </div>
-                        </div>
-                        <StatusBadge status={parcel.status} />
-                      </div>
+                <div className="agent-parcel-detail__grid">
+                  <div>
+                    <span className="agent-detail-item__label">Origin Hub</span>
+                    <span className="agent-detail-item__value">
+                      {activeParcel.originHubId
+                        ? `${activeParcel.originHubId.name} (${activeParcel.originHubId.city})`
+                        : '—'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="agent-detail-item__label">Destination City</span>
+                    <span className="agent-detail-item__value">{activeParcel.destinationCity}</span>
+                  </div>
+                  <div>
+                    <span className="agent-detail-item__label">Weight &amp; Service</span>
+                    <span className="agent-detail-item__value">
+                      <span className="mono-text">{activeParcel.weightKg} kg</span> &middot;{' '}
+                      <span style={{ textTransform: 'capitalize' }}>
+                        {activeParcel.serviceType}
+                      </span>
+                    </span>
+                  </div>
+                  <div>
+                    <span className="agent-detail-item__label">Charge</span>
+                    <span className="agent-detail-item__value mono-text">
+                      ₹{activeParcel.charge}
+                    </span>
+                  </div>
+                  {activeParcel.customerId && (
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <span className="agent-detail-item__label">Customer</span>
+                      <span className="agent-detail-item__value">
+                        {activeParcel.customerId.name} ({activeParcel.customerId.email})
+                      </span>
+                    </div>
+                  )}
+                </div>
 
-                      <div className="agent-row__controls">
-                        <div className="agent-status-form">
-                          <select
-                            aria-label={`Update status for ${parcel.trackingId}`}
-                            className="form-control agent-status-select"
-                            value={currentDraft}
-                            disabled={isUpdating}
-                            onChange={(e) =>
-                              handleStatusDraftChange(parcel.trackingId, e.target.value)
-                            }
-                          >
-                            {PARCEL_STATUS_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
-                            disabled={isUpdating || unchanged}
-                            onClick={() => handleParcelStatusUpdate(parcel)}
-                          >
-                            {isUpdating ? 'Updating...' : 'Update Status'}
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
+                <div className="agent-transition-box">
+                  <div>
+                    <span className="agent-detail-item__label">Status Transition Control</span>
+                    <div style={{ fontSize: '0.875rem', marginTop: '2px' }}>
+                      Current:{' '}
+                      <strong>{STATUS_LABELS[activeParcel.status] || activeParcel.status}</strong>
+                      {' · '}
+                      Next Permitted:{' '}
+                      <strong>
+                        {nextStatus
+                          ? STATUS_LABELS[nextStatus]
+                          : 'None (Final state reached)'}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {nextStatus ? (
+                    <button
+                      type="button"
+                      className="btn btn-accent"
+                      disabled={statusUpdateLoading}
+                      onClick={handleAdvanceStatus}
+                    >
+                      {statusUpdateLoading
+                        ? 'Updating...'
+                        : `Advance to ${STATUS_LABELS[nextStatus]}`}
+                    </button>
+                  ) : (
+                    <button type="button" className="btn btn-secondary" disabled>
+                      Final State Locked
+                    </button>
+                  )}
+                </div>
+              </article>
             )}
           </div>
         </section>
@@ -330,6 +322,12 @@ const AgentPanelPage = () => {
           <div className="agent-panel-card__body">
             {hubActionError && (
               <ErrorMessage message={hubActionError} onDismiss={() => setHubActionError('')} />
+            )}
+
+            {hubActionSuccess && (
+              <div className="agent-feedback-success" role="status">
+                {hubActionSuccess}
+              </div>
             )}
 
             {hubsLoading ? (

@@ -147,17 +147,30 @@ const BookParcelPage = () => {
           </p>
         </div>
 
-        <Link to="/my-parcels" className="btn btn-secondary">
-          View My Parcels
-        </Link>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <Link to="/dashboard" className="btn btn-secondary">
+            Dashboard
+          </Link>
+          <Link to="/my-parcels" className="btn btn-secondary">
+            View My Parcels
+          </Link>
+        </div>
       </header>
 
       <div className="booking-grid">
         <div className="surface-card booking-form-card">
           {bookedParcel?.trackingId && (
             <div className="booking-success-box" role="status" style={{ marginBottom: '1.25rem' }}>
-              Parcel booked successfully. Waybill ID:{' '}
-              <strong className="mono-text">{bookedParcel.trackingId}</strong>
+              <div>
+                Parcel booked successfully. Waybill ID:{' '}
+                <strong className="mono-text">{bookedParcel.trackingId}</strong> &middot; Confirmed
+                Charge: <strong className="mono-text">₹{bookedParcel.charge}</strong>
+              </div>
+              <div style={{ marginTop: '0.6rem' }}>
+                <Link to="/my-parcels" className="btn btn-secondary btn-sm">
+                  Go to My Parcels
+                </Link>
+              </div>
             </div>
           )}
 

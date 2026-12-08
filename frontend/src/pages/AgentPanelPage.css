@@ -1,6 +1,6 @@
 .agent-sections {
   display: grid;
-  grid-template-columns: 1.45fr 1fr;
+  grid-template-columns: 1.35fr 1fr;
   gap: var(--space-6);
   align-items: start;
 }
@@ -43,18 +43,68 @@
   gap: var(--space-4);
 }
 
-.agent-toolbar {
+.agent-lookup-form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.agent-parcel-detail {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.agent-parcel-detail__head {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.agent-parcel-detail__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.agent-detail-item__label {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.agent-detail-item__value {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink-primary);
+}
+
+.agent-transition-box {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
 }
 
-.agent-toolbar__search {
-  flex: 1 1 200px;
-}
-
-.agent-toolbar__filter {
-  flex: 0 0 180px;
+.agent-feedback-success {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-success-border);
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: var(--text-sm);
 }
 
 .agent-list {
@@ -104,18 +154,6 @@
   border-top: 1px solid var(--color-border-subtle);
 }
 
-.agent-status-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-}
-
-.agent-status-select {
-  flex: 1 1 180px;
-}
-
 .hub-status-pill {
   display: inline-flex;
   align-items: center;
@@ -148,7 +186,11 @@
 }
 
 @media (max-width: 540px) {
-  .agent-toolbar__filter {
-    flex: 1 1 100%;
+  .agent-lookup-form {
+    flex-direction: column;
+  }
+
+  .agent-parcel-detail__grid {
+    grid-template-columns: 1fr;
   }
 }

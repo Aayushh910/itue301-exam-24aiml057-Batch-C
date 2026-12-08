@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { getDefaultRouteForRole } from '../context/AuthContext.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { extractApiError } from '../services/api.js';
 import { loginUser, registerCustomer } from '../services/authService.js';
@@ -32,7 +33,7 @@ const INITIAL_REGISTER = {
 };
 
 const AuthPage = () => {
-  const { customer, token, role, login } = useAuth();
+  const { customer, token, role, isAuthReady, login } = useAuth();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState('login');
@@ -46,9 +47,8 @@ const AuthPage = () => {
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  if (token && customer) {
-    const target = role === 'agent' || role === 'admin' ? '/agent' : '/book';
-    return <Navigate to={target} replace />;
+  if (isAuthReady && token && customer) {
+    return <Navigate to={getDefaultRouteForRole(role)} replace />;
   }
 
   const switchMode = (nextMode) => {
@@ -145,20 +145,16 @@ const AuthPage = () => {
         password: loginValues.password,
       });
 
-      const authenticatedUser = data?.customer || data?.user;
+      const authenticatedUser = data?.user || data?.customer;
       if (!data?.token || !authenticatedUser) {
         throw new Error('Unexpected authentication response from server.');
       }
 
       login({ customer: authenticatedUser, token: data.token });
-      const nextRoute =
-        authenticatedUser.role === 'agent' || authenticatedUser.role === 'admin'
-          ? '/agent'
-          : '/book';
-      navigate(nextRoute, { replace: true });
+      navigate(getDefaultRouteForRole(authenticatedUser.role), { replace: true });
     } catch (error) {
       setApiError(
-        extractApiError(error, 'Unable to sign in. Please verify the API server and credentials.')
+        extractApiError(error, 'Unable to sign in. Please verify your email and password.')
       );
     } finally {
       setIsSubmitting(false);
@@ -181,10 +177,10 @@ const AuthPage = () => {
         password: registerValues.password,
       });
 
-      const registeredUser = data?.customer || data?.user;
+      const registeredUser = data?.user || data?.customer;
       if (data?.token && registeredUser) {
         login({ customer: registeredUser, token: data.token });
-        navigate('/book', { replace: true });
+        navigate(getDefaultRouteForRole(registeredUser.role), { replace: true });
         return;
       }
 
@@ -245,7 +241,7 @@ const AuthPage = () => {
             <div>
               <p className="auth-brief__spec-title">Role-Based Dispatch Access</p>
               <p className="auth-brief__spec-desc">
-                Authenticated JWT sessions for customers and operations agents.
+                Authenticated JWT sessions for customers, agents, and administrators.
               </p>
             </div>
           </div>
@@ -280,7 +276,7 @@ const AuthPage = () => {
           </h2>
           <p className="auth-panel__subtitle">
             {mode === 'login'
-              ? 'Access your courier bookings, waybills, or agent console.'
+              ? 'Access your courier dashboard, bookings, or operations console.'
               : 'Create a customer profile to book and track parcel shipments.'}
           </p>
         </div>

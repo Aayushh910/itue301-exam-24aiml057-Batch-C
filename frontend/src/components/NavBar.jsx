@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { getDefaultRouteForRole } from '../context/AuthContext.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { CloseIcon, LogOutIcon, MenuIcon, PackageIcon } from './Icons.jsx';
 import './NavBar.css';
@@ -10,10 +11,11 @@ const NavBar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isAuthenticated = Boolean(token && customer);
-  const isAgent = role === 'agent' || role === 'admin';
   const isCustomer = role === 'customer';
+  const isAgent = role === 'agent';
+  const isAdmin = role === 'admin';
 
-  const brandTarget = !isAuthenticated ? '/' : isAgent ? '/agent' : '/book';
+  const brandTarget = isAuthenticated ? getDefaultRouteForRole(role) : '/';
 
   const handleLogout = () => {
     logout();
@@ -22,6 +24,66 @@ const NavBar = () => {
   };
 
   const closeMenu = () => setMobileOpen(false);
+
+  const renderRoleLinks = (onItemClick) => (
+    <>
+      {isCustomer && (
+        <>
+          <NavLink
+            to="/dashboard"
+            onClick={onItemClick}
+            className={({ isActive }) =>
+              `navbar__link ${isActive ? 'navbar__link--active' : ''}`
+            }
+          >
+            Dashboard
+          </NavLink>
+          <NavLink
+            to="/book"
+            onClick={onItemClick}
+            className={({ isActive }) =>
+              `navbar__link ${isActive ? 'navbar__link--active' : ''}`
+            }
+          >
+            Book Parcel
+          </NavLink>
+          <NavLink
+            to="/my-parcels"
+            onClick={onItemClick}
+            className={({ isActive }) =>
+              `navbar__link ${isActive ? 'navbar__link--active' : ''}`
+            }
+          >
+            My Parcels
+          </NavLink>
+        </>
+      )}
+
+      {isAgent && (
+        <NavLink
+          to="/agent"
+          onClick={onItemClick}
+          className={({ isActive }) =>
+            `navbar__link ${isActive ? 'navbar__link--active' : ''}`
+          }
+        >
+          Agent Panel
+        </NavLink>
+      )}
+
+      {isAdmin && (
+        <NavLink
+          to="/admin"
+          onClick={onItemClick}
+          className={({ isActive }) =>
+            `navbar__link ${isActive ? 'navbar__link--active' : ''}`
+          }
+        >
+          Admin Console
+        </NavLink>
+      )}
+    </>
+  );
 
   return (
     <header className="navbar">
@@ -37,37 +99,7 @@ const NavBar = () => {
         {isAuthenticated && (
           <>
             <nav className="navbar__links" aria-label="Primary Navigation">
-              {isCustomer && (
-                <>
-                  <NavLink
-                    to="/book"
-                    className={({ isActive }) =>
-                      `navbar__link ${isActive ? 'navbar__link--active' : ''}`
-                    }
-                  >
-                    Book Parcel
-                  </NavLink>
-                  <NavLink
-                    to="/my-parcels"
-                    className={({ isActive }) =>
-                      `navbar__link ${isActive ? 'navbar__link--active' : ''}`
-                    }
-                  >
-                    My Parcels
-                  </NavLink>
-                </>
-              )}
-
-              {isAgent && (
-                <NavLink
-                  to="/agent"
-                  className={({ isActive }) =>
-                    `navbar__link ${isActive ? 'navbar__link--active' : ''}`
-                  }
-                >
-                  Agent Panel
-                </NavLink>
-              )}
+              {renderRoleLinks(undefined)}
             </nav>
 
             <div className="navbar__actions">
@@ -96,40 +128,7 @@ const NavBar = () => {
 
       {isAuthenticated && (
         <div className={`navbar__mobile-drawer ${mobileOpen ? 'navbar__mobile-drawer--open' : ''}`}>
-          {isCustomer && (
-            <>
-              <NavLink
-                to="/book"
-                onClick={closeMenu}
-                className={({ isActive }) =>
-                  `navbar__link ${isActive ? 'navbar__link--active' : ''}`
-                }
-              >
-                Book Parcel
-              </NavLink>
-              <NavLink
-                to="/my-parcels"
-                onClick={closeMenu}
-                className={({ isActive }) =>
-                  `navbar__link ${isActive ? 'navbar__link--active' : ''}`
-                }
-              >
-                My Parcels
-              </NavLink>
-            </>
-          )}
-
-          {isAgent && (
-            <NavLink
-              to="/agent"
-              onClick={closeMenu}
-              className={({ isActive }) =>
-                `navbar__link ${isActive ? 'navbar__link--active' : ''}`
-              }
-            >
-              Agent Panel
-            </NavLink>
-          )}
+          {renderRoleLinks(closeMenu)}
 
           <div className="navbar__mobile-user">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

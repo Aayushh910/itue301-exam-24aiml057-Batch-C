@@ -16,18 +16,18 @@ export const fetchMyParcels = async (status) => {
   return response.data;
 };
 
-export const cancelParcel = async (trackingId) => {
-  const response = await api.patch(`/parcels/${encodeURIComponent(trackingId)}/cancel`);
+export const cancelParcel = async (parcelId) => {
+  const response = await api.patch(`/parcels/${encodeURIComponent(parcelId)}/cancel`);
   return response.data;
 };
 
-export const fetchAgentParcels = async (params) => {
-  const response = await api.get('/parcels', { params });
+export const lookupParcelForAgent = async (identifier) => {
+  const response = await api.get(`/parcels/lookup/${encodeURIComponent(identifier)}`);
   return response.data;
 };
 
-export const updateParcelStatus = async (trackingId, status) => {
-  const response = await api.patch(`/parcels/${encodeURIComponent(trackingId)}/status`, {
+export const updateParcelStatus = async (parcelId, status) => {
+  const response = await api.patch(`/parcels/${encodeURIComponent(parcelId)}/status`, {
     status,
   });
   return response.data;

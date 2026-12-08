@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { extractApiError } from '../services/api.js';
 import { cancelParcel, fetchMyParcels } from '../services/parcelService.js';
 import ParcelCard from '../components/ParcelCard.jsx';
@@ -20,12 +20,15 @@ const STATUS_FILTERS = [
 ];
 
 const MyParcelsPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const trackingFilter = searchParams.get('tracking') || '';
+
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [parcels, setParcels] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [pendingCancelId, setPendingCancelId] = useState(null);
+  const [pendingCancelParcel, setPendingCancelParcel] = useState(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
 
@@ -53,35 +56,40 @@ const MyParcelsPage = () => {
     loadParcels(selectedStatus);
   }, [selectedStatus, loadParcels]);
 
-  const filteredParcels =
-    selectedStatus === 'all'
-      ? parcels
-      : parcels.filter((parcel) => parcel.status === selectedStatus);
+  const filteredParcels = parcels.filter((parcel) => {
+    const matchesStatus = selectedStatus === 'all' || parcel.status === selectedStatus;
+    const matchesTracking =
+      !trackingFilter ||
+      parcel.trackingId?.toLowerCase().includes(trackingFilter.trim().toLowerCase());
+    return matchesStatus && matchesTracking;
+  });
 
   const handleRequestCancel = (trackingId) => {
+    const target = parcels.find((item) => item.trackingId === trackingId);
+    if (!target) return;
     setCancelError('');
-    setPendingCancelId(trackingId);
+    setPendingCancelParcel(target);
   };
 
   const handleConfirmCancel = async () => {
-    if (!pendingCancelId || isCancelling) return;
+    if (!pendingCancelParcel || isCancelling) return;
     setIsCancelling(true);
     setCancelError('');
 
     try {
-      const response = await cancelParcel(pendingCancelId);
+      const response = await cancelParcel(pendingCancelParcel._id);
       const updated = response?.parcel || response;
       setParcels((prev) =>
         prev.map((item) =>
-          item.trackingId === pendingCancelId
+          item._id === pendingCancelParcel._id
             ? { ...item, status: updated?.status || 'cancelled' }
             : item
         )
       );
-      setPendingCancelId(null);
+      setPendingCancelParcel(null);
     } catch (err) {
       setCancelError(extractApiError(err, 'Failed to cancel parcel. Please try again.'));
-      setPendingCancelId(null);
+      setPendingCancelParcel(null);
     } finally {
       setIsCancelling(false);
     }
@@ -104,9 +112,14 @@ const MyParcelsPage = () => {
           </p>
         </div>
 
-        <Link to="/book" className="btn btn-primary">
-          Book New Parcel
-        </Link>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <Link to="/dashboard" className="btn btn-secondary">
+            Dashboard
+          </Link>
+          <Link to="/book" className="btn btn-primary">
+            Book New Parcel
+          </Link>
+        </div>
       </header>
 
       <div className="filter-bar" role="tablist" aria-label="Filter parcels by status">
@@ -124,6 +137,17 @@ const MyParcelsPage = () => {
             {filter.label}
           </button>
         ))}
+
+        {trackingFilter && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ marginLeft: 'auto' }}
+            onClick={() => setSearchParams({})}
+          >
+            Clear tracking filter ({trackingFilter})
+          </button>
+        )}
       </div>
 
       {cancelError && (
@@ -140,17 +164,19 @@ const MyParcelsPage = () => {
         <EmptyState
           icon={<PackageIcon size={22} />}
           title={
-            selectedStatus === 'all'
+            selectedStatus === 'all' && !trackingFilter
               ? 'No Parcels Booked Yet'
-              : `No ${activeFilterLabel} Parcels`
+              : `No Matching Parcels`
           }
           description={
-            selectedStatus === 'all'
+            selectedStatus === 'all' && !trackingFilter
               ? 'Once you book a shipment from an operational hub, your waybills and live statuses will appear here.'
-              : `You currently have no parcels with status "${activeFilterLabel}".`
+              : `No parcels found for status "${activeFilterLabel}"${
+                  trackingFilter ? ` and tracking "${trackingFilter}"` : ''
+                }.`
           }
           action={
-            selectedStatus === 'all' ? (
+            selectedStatus === 'all' && !trackingFilter ? (
               <Link to="/book" className="btn btn-primary">
                 Book Your First Parcel
               </Link>
@@ -158,7 +184,10 @@ const MyParcelsPage = () => {
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => setSelectedStatus('all')}
+                onClick={() => {
+                  setSelectedStatus('all');
+                  if (trackingFilter) setSearchParams({});
+                }}
               >
                 Show All Parcels
               </button>
@@ -183,14 +212,14 @@ const MyParcelsPage = () => {
       )}
 
       <ConfirmDialog
-        isOpen={Boolean(pendingCancelId)}
+        isOpen={Boolean(pendingCancelParcel)}
         title="Cancel Parcel Booking?"
-        message={`Are you sure you want to cancel waybill ${pendingCancelId}? This action cannot be undone once confirmed.`}
+        message={`Are you sure you want to cancel waybill ${pendingCancelParcel?.trackingId}? This action cannot be undone once confirmed.`}
         confirmLabel="Cancel Parcel"
         cancelLabel="Keep Booking"
         isLoading={isCancelling}
         onConfirm={handleConfirmCancel}
-        onCancel={() => setPendingCancelId(null)}
+        onCancel={() => setPendingCancelParcel(null)}
       />
     </section>
   );

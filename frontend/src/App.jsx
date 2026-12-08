@@ -1,26 +1,31 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext.jsx';
+import { AuthProvider, getDefaultRouteForRole } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import NavBar from './components/NavBar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import LoadingSpinner from './components/LoadingSpinner.jsx';
 import AuthPage from './pages/AuthPage.jsx';
+import CustomerDashboardPage from './pages/CustomerDashboardPage.jsx';
 import BookParcelPage from './pages/BookParcelPage.jsx';
 import MyParcelsPage from './pages/MyParcelsPage.jsx';
 
-// Lazy-loaded so AgentPanel is excluded from the initial application bundle
+// Lazy-loaded role consoles excluded from the initial customer bundle
 const AgentPanelPage = lazy(() => import('./pages/AgentPanelPage.jsx'));
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage.jsx'));
 
 const UnknownRouteRedirect = () => {
-  const { customer, token, role } = useAuth();
+  const { customer, token, role, isAuthReady } = useAuth();
+
+  if (!isAuthReady) {
+    return <LoadingSpinner fullPage label="Restoring session..." />;
+  }
 
   if (!token || !customer) {
     return <Navigate to="/" replace />;
   }
 
-  const target = role === 'agent' || role === 'admin' ? '/agent' : '/book';
-  return <Navigate to={target} replace />;
+  return <Navigate to={getDefaultRouteForRole(role)} replace />;
 };
 
 const AppLayout = () => {
@@ -33,6 +38,15 @@ const AppLayout = () => {
       <main className={`app-main ${!isAuthenticated ? 'app-main--auth' : ''}`}>
         <Routes>
           <Route path="/" element={<AuthPage />} />
+
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['customer']}>
+                <CustomerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
 
           <Route
             path="/book"
@@ -55,13 +69,28 @@ const AppLayout = () => {
           <Route
             path="/agent"
             element={
-              <ProtectedRoute allowedRoles={['agent', 'admin']}>
+              <ProtectedRoute allowedRoles={['agent']}>
                 <Suspense
                   fallback={
                     <LoadingSpinner fullPage label="Loading Agent Dispatch Console..." />
                   }
                 >
                   <AgentPanelPage />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <Suspense
+                  fallback={
+                    <LoadingSpinner fullPage label="Loading Admin Operations Console..." />
+                  }
+                >
+                  <AdminDashboardPage />
                 </Suspense>
               </ProtectedRoute>
             }
